@@ -24,4 +24,5 @@
 * [이슈/PR 이름(제목)명명규칙](https://github.com/nhnacademy-aiot3-4iren/.github/issues/4)
 
 ### 🗓 회의록
+* [회의록 (Daily / Team / Weekly 자동 정리)](https://github.com/nhnacademy-aiot3-4iren/4iren-wiki/wiki/회의록)
 * [4iren-Projects-scrum View](https://github.com/orgs/nhnacademy-aiot3-4iren/projects/2/views/11)
