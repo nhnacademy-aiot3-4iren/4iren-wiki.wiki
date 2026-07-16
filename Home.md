@@ -22,4 +22,4 @@
 * [코딩 스타일 가이드]()
 
 ### 🗓 회의록
-* [2026년 7월 회의록]()
+* [4iren-Projects-scrum View](https://github.com/orgs/nhnacademy-aiot3-4iren/projects/2/views/11)
