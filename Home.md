@@ -18,8 +18,10 @@
 * [시스템 아키텍처- 업데이트 예정]()
 
 ### 🤝 팀 컨벤션 및 규칙
-* [Git 브랜치 전략 및 커밋 컨벤션]()
-* [코딩 스타일 가이드]()
+* [GitFlow 브랜치 전략](https://github.com/nhnacademy-aiot3-4iren/.github/issues/1)
+* [커밋 메시지 규칙](https://github.com/nhnacademy-aiot3-4iren/.github/issues/2)
+* [Label과 이슈타입안내](https://github.com/nhnacademy-aiot3-4iren/.github/issues/3)
+* [이슈/PR 이름(제목)명명규칙](https://github.com/nhnacademy-aiot3-4iren/.github/issues/4)
 
 ### 🗓 회의록
 * [4iren-Projects-scrum View](https://github.com/orgs/nhnacademy-aiot3-4iren/projects/2/views/11)
