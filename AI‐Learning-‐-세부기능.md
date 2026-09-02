@@ -1,3 +1,62 @@
+# AI Learning — 세부기능
+
+> repo: `4iren-machine-learning` (실제 운영 코드는 `develop` 브랜치에 있으며, `main`에는 초기 실험용 노트북만 남아 있습니다)
+
+## 0. 현재 구현 현황 (`develop` 브랜치 기준, 2026-08-31 PR #8 병합)
+
+### 0.1 실행 방식
+- 별도의 상시 API 서버가 아니라, **self-hosted GitHub Actions로 매일 03:17(KST) 실행되는 야간 배치 Job**입니다 (`.github/workflows/nightly-feedback-update.yml`). `workflow_dispatch`로 수동 실행도 가능합니다.
+- Python 3.12 패키지 `fouriren_ml`로 구현되어 있으며, 웹 프레임워크(FastAPI/Flask 등)는 사용하지 않습니다.
+
+### 0.2 데이터 소스
+- **사용자 피드백**: `notification-service`의 내부 API `GET /api/notification/internal/feedback-exports`에서 커서 기반(`X-Last-Feedback-Log-Id`)으로 신규 피드백만 조회합니다.
+- **센서 시계열**: `core-api`의 Room Sensor Series(10분 간격)를 조회합니다.
+- 두 소스 모두 일시 장애·불완전 시계열 시에는 새 릴리스를 만들지 않고 안전하게 종료합니다.
+
+### 0.3 갱신 범위 (전체 재학습이 아님)
+- 신규 피드백을 기존 `feedback_history.csv`와 병합·중복 제거한 뒤, **최근 5일치 데이터로 temperature/humidity residual adapter와 강의실별 선호도 프로필(preference profile)만 증분 갱신**합니다.
+- 나머지 ONNX 모델(온습도 base 회귀, 분류기, Behavior 7종)은 재학습 없이 이전 버전을 그대로 상속합니다.
+- 신규 피드백이 없으면 `NO_NEW_FEEDBACK`으로 종료하고 새 버전을 만들지 않습니다(MinIO 호출도 하지 않음).
+
+### 0.4 모델 구성 — ONNX 10개가 운영 모델의 SSOT
+| 구분 | 개수 | 역할 |
+|---|---|---|
+| 분류기(Classifier) | 1 | 센서 지시문 라벨링 (`CO2_RISING_FAST`, `CO2_HIGH_STABLE`, `CO2_RECOVERING`, `TEMP_RISING_FAST`, `TEMP_FALLING_FAST`, `DRY_AIR`, `HUMIDITY_HIGH`, `NO_ACTION`) → 행동 후보(`action_candidates`)로 매핑 |
+| 회귀(Regression) | 2 | 온도·습도 Spline Ridge base 예측 + 최근 5일 residual adapter로 보정 |
+| Behavior | 7 | 냉난방(HVAC) on/off 이벤트, 환기 이벤트, 일별 사용 패턴 등 학습 |
+
+`.joblib` 등 sklearn 객체 파일은 저장하지 않고, 검증(ONNX↔sklearn parity)까지 마친 ONNX만 영속화합니다.
+
+### 0.5 검증 및 배포 절차
+1. staging 디렉터리에 새 Bundle 생성 → 체크섬 검증 → 별도 프로세스로 ONNX 세션 생성·smoke test
+2. Serving Bundle(21개 파일)과 Training State가 각각 검증을 통과해야만 `active pointer`가 새 버전으로 승격 (`os.replace`로 원자적 공개)
+3. 검증된 Bundle만 **MinIO**에 `versions/{modelVersion}/`, `training-state/{modelVersion}/` 두 prefix로 게시. 두 prefix 업로드는 원자적이지 않아 실패 시 자동 롤백하지 않고 전체 실패로 종료됩니다.
+
+### 0.6 하류 연동
+- `recommendation-api`의 `MinioModelBundleDownloader`가 이 Job이 게시한 모델 Bundle을 서버 기동 시 내려받아 `BehaviorRecommendationService`(ONNX Runtime, Java)로 추론합니다.
+- 추론 결과(`mlRecommendation`)는 recommendation-api의 **웰컴 브리핑** 생성 프롬프트에 근거자료로 투입됩니다.
+
+### 0.7 학습 대상 공간의 제약 (중요)
+
+모델은 강의실마다 별도 모델을 두지 않는다. **공통 모델 하나 위에 공간별 보정값을 얹는 구조**다.
+- 분류기는 `location`을 입력 피처로 사용하는 단일 모델이다.
+- 공간별 개인화는 온·습도 잔차 보정(residual adapter)과 선호 환경 프로필로만 이루어진다.
+- 대상 공간 목록이 `constants.py`에 상수로 정의되어 있으며(`ROOM_ID_BY_LOCATION`), **이 목록에 없는 공간의 데이터는 피처 생성 단계에서 제외된다.** 즉 새 강의실을 추가하려면 코드 수정이 필요하며, 자동으로 학습 대상이 되지 않는다.
+
+### 0.8 아래 "설계 배경" 문서와의 주요 차이
+- 실행 주기: 설계상 "5분마다 실시간 추론" → 실제는 **1일 1회 야간 배치**
+- 피처 집계 윈도우: 설계상 15분 → 실제 분류기 피처는 10분(`co2_avg_10m` 등, `constants.py`)
+- 출력에 `confidence`/`confidenceLevel` 필드 없음 (`InferenceService.predict`는 `sensorLabels`/`actionCandidates`/`locationPreference`만 반환)
+- 라벨셋 일부 명칭 차이: `TEMP_LOW_FALLING` → `TEMP_FALLING_FAST`, `WARM_DRY_AIR` → `DRY_AIR`
+- 재실·밀집도 추정, 원인 분석 API(MCP Tool) 등은 미구현
+- 설계에 있던 "새 공간 자동 적응(플러그앤플레이)"은 미구현 — 0.7 참조
+
+---
+
+# 설계 배경 (초기 요구사항 정의)
+
+> 아래는 프로젝트 초기에 작성된 요구사항 명세입니다. 실제 구현과 세부 수치·용어가 다를 수 있으므로, 현재 동작 기준은 위 "0. 현재 구현 현황"을 따릅니다.
+
 # 실내 센서 기반 환경 상태 판단 모델 기능 요구사항  
   
 ## 1. 기능 개요  
