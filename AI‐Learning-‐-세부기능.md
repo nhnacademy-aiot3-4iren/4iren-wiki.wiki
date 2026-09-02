@@ -2,6 +2,8 @@
 
 > repo: `4iren-machine-learning` (실제 운영 코드는 `develop` 브랜치에 있으며, `main`에는 초기 실험용 노트북만 남아 있습니다)
 
+![머신러닝 파이프라인](image/4iren-machineLearningLoof.png)
+
 ## 0. 현재 구현 현황 (`develop` 브랜치 기준, 2026-08-31 PR #8 병합)
 
 ### 0.1 실행 방식
