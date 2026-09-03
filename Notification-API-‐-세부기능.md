@@ -1,5 +1,7 @@
 # Notification API — 세부기능
 
+![알림 파이프라인](image/4iren-notification-pipline.png)
+
 ## 1. 텔레그램 봇 연동
 - Admin 봇 / Member 봇 이원화 운영
   - **Admin 봇**: 알림 수신 전용. 자유 텍스트를 보내면 Member 봇 이용 안내로 유도하며, 인라인 키보드 액션은 제공하지 않는다. (단, `/start` 연동과 차단 감지 웹훅은 동일하게 처리한다)
