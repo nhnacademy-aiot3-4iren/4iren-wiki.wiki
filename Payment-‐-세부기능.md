@@ -68,7 +68,7 @@
 ## 10. 외부 연동
 - **Eureka 서비스 디스커버리** 기반 Feign 클라이언트로 `4IREN-ACCOUNT`, `4IREN-CORE` 호출. 두 클라이언트 모두 fallback을 두지만 **예외를 던지는 fail-closed 방식**이며, 기능을 축소해 계속 동작하지는 않는다.
 - **Config Server**에서 `4iren-payment.properties`(-dev/-prod) 프로파일별 설정 로드
-- 자체 MySQL 스키마(`payment_db`) 사용(Database-per-Service), Flyway로 마이그레이션 관리 — 이미 적용된 마이그레이션 파일은 수정하지 않는 것이 원칙
+- MySQL 사용, Flyway로 마이그레이션 관리 — 이미 적용된 마이그레이션 파일은 수정하지 않는 것이 원칙. ⚠️ dev 프로파일은 로컬 전용 스키마(`payment_db`)를 쓰지만, **prod는 다른 서비스들과 동일한 공유 스키마(`aiot03_team4`)를 사용**한다 — Database-per-Service 원칙이 prod에서는 지켜지지 않고 있다(`4iren-config-repo/4iren-payment-prod.properties` 확인, 2026-09-09).
 
 ## 11. 현재 제공하지 않는 것
 - 환불 API
