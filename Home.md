@@ -16,6 +16,7 @@
 * [API 명세서- 업데이트 예정]()
 * [ERD (데이터베이스 설계)](https://www.erdcloud.com/d/cMAWTm4FoZ56yLm6o)
 * [시스템 아키텍처- 업데이트 예정]()
+* [운영/모니터링 가이드](https://github.com/nhnacademy-aiot3-4iren/4iren-wiki/wiki/운영-모니터링-가이드)
 
 ### 🤝 팀 컨벤션 및 규칙
 * [GitFlow 브랜치 전략](https://github.com/nhnacademy-aiot3-4iren/.github/issues/1)
